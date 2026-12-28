@@ -1,0 +1,6 @@
+{
+  "name": "FR Remind",
+  "description": "Smart freelancer reminder and lead follow-up app that analyzes client chats to catch pending quotations, meetings, deadlines, and payments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

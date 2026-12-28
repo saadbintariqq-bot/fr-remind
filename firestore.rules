@@ -1,0 +1,215 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\.\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptIntRange(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is int && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidPriority(value) {
+      return value in ['HIGH', 'MEDIUM', 'LOW'];
+    }
+
+    function isValidReminderCategory(value) {
+      return value in ['QUOTATION', 'MEETING', 'DEADLINE', 'PAYMENT', 'FOLLOW_UP'];
+    }
+
+    function isValidReminderStatus(value) {
+      return value in ['PENDING', 'DONE', 'OVERDUE'];
+    }
+
+    function isValidLeadStage(value) {
+      return value in ['NEW', 'HOT', 'QUOTED', 'ACTIVE', 'PAYMENT_DUE', 'WON', 'COLD'];
+    }
+
+    function isValidTimestampBound(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        isOptString(data, 'email', 160) &&
+        isOptString(data, 'defaultCurrency', 12) &&
+        isOptIntRange(data, 'dailyDigestHour', 0, 23) &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidReminder(data, userId) {
+      return data.userId == userId &&
+        data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 100 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        isOptString(data, 'notes', 1200) &&
+        isValidReminderCategory(data.category) &&
+        isValidPriority(data.priority) &&
+        isValidReminderStatus(data.status) &&
+        data.sourceApp is string && data.sourceApp.size() >= 1 && data.sourceApp.size() <= 60 &&
+        data.dueAtMillis is int && data.dueAtMillis >= 0 &&
+        isOptString(data, 'amountLabel', 40) &&
+        isOptString(data, 'leadId', 128) &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidLead(data, userId) {
+      return data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        isOptString(data, 'phone', 40) &&
+        data.sourceApp is string && data.sourceApp.size() >= 1 && data.sourceApp.size() <= 60 &&
+        isOptString(data, 'projectSummary', 600) &&
+        isValidPriority(data.priority) &&
+        data.potentialScore is int && data.potentialScore >= 0 && data.potentialScore <= 100 &&
+        isValidLeadStage(data.stage) &&
+        isOptString(data, 'pendingAction', 240) &&
+        isOptString(data, 'suggestedReply', 800) &&
+        isOptString(data, 'lastMessageSnippet', 600) &&
+        isOptString(data, 'dealValueLabel', 40) &&
+        data.nextFollowUpMillis is int && data.nextFollowUpMillis >= 0 &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidCapturedChat(data, userId) {
+      return data.userId == userId &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100 &&
+        data.sourceApp is string && data.sourceApp.size() >= 1 && data.sourceApp.size() <= 60 &&
+        data.messageText is string && data.messageText.size() >= 1 && data.messageText.size() <= 4000 &&
+        data.capturedAtMillis is int && data.capturedAtMillis >= 0 &&
+        data.analyzed is bool &&
+        isOptString(data, 'aiSummary', 600) &&
+        isOptIntRange(data, 'aiScore', 0, 100) &&
+        (!('aiPriority' in data) || isValidPriority(data.aiPriority)) &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidConnectedApp(data, userId) {
+      return data.userId == userId &&
+        data.packageName is string && data.packageName.size() >= 3 && data.packageName.size() <= 120 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+        data.enabled is bool &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'defaultCurrency', 'dailyDigestHour', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'defaultCurrency', 'dailyDigestHour', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /reminders/{reminderId} {
+        allow get: if isOwner(userId) && isValidId(reminderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(reminderId) &&
+          incoming().keys().hasAll(['userId', 'clientName', 'title', 'category', 'priority', 'status', 'sourceApp', 'dueAtMillis', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'clientName', 'title', 'notes', 'category', 'priority', 'status', 'sourceApp', 'dueAtMillis', 'amountLabel', 'leadId', 'createdAt', 'updatedAt']) &&
+          isValidReminder(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(reminderId) &&
+          isValidReminder(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['clientName', 'title', 'notes', 'category', 'priority', 'status', 'sourceApp', 'dueAtMillis', 'amountLabel', 'leadId', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(reminderId);
+      }
+
+      match /leads/{leadId} {
+        allow get: if isOwner(userId) && isValidId(leadId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(leadId) &&
+          incoming().keys().hasAll(['userId', 'name', 'sourceApp', 'priority', 'potentialScore', 'stage', 'nextFollowUpMillis', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'phone', 'sourceApp', 'projectSummary', 'priority', 'potentialScore', 'stage', 'pendingAction', 'suggestedReply', 'lastMessageSnippet', 'dealValueLabel', 'nextFollowUpMillis', 'createdAt', 'updatedAt']) &&
+          isValidLead(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(leadId) &&
+          isValidLead(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'sourceApp', 'projectSummary', 'priority', 'potentialScore', 'stage', 'pendingAction', 'suggestedReply', 'lastMessageSnippet', 'dealValueLabel', 'nextFollowUpMillis', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(leadId);
+      }
+
+      match /capturedChats/{chatId} {
+        allow get: if isOwner(userId) && isValidId(chatId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(chatId) &&
+          incoming().keys().hasAll(['userId', 'senderName', 'sourceApp', 'messageText', 'capturedAtMillis', 'analyzed', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'senderName', 'sourceApp', 'messageText', 'capturedAtMillis', 'analyzed', 'aiSummary', 'aiScore', 'aiPriority', 'createdAt', 'updatedAt']) &&
+          isValidCapturedChat(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(chatId) &&
+          isValidCapturedChat(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['senderName', 'sourceApp', 'messageText', 'capturedAtMillis', 'analyzed', 'aiSummary', 'aiScore', 'aiPriority', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(chatId);
+      }
+
+      match /connectedApps/{appId} {
+        allow get: if isOwner(userId) && isValidId(appId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(appId) &&
+          incoming().keys().hasAll(['userId', 'packageName', 'displayName', 'enabled', 'category', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'packageName', 'displayName', 'enabled', 'category', 'createdAt', 'updatedAt']) &&
+          isValidConnectedApp(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(appId) &&
+          isValidConnectedApp(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['packageName', 'displayName', 'enabled', 'category', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(appId);
+      }
+    }
+  }
+}

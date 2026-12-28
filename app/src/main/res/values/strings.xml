@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">FR Remind</string>
+    <string name="brand_attribution">by esouqcreatives.io</string>
+    <string name="notification_listener_label">FR Remind Chat Reader</string>
+    <string name="channel_urgent_name">Urgent Payments &amp; Deadlines</string>
+    <string name="channel_urgent_desc">High-priority alerts for overdue payments, hot leads, and approaching deadlines.</string>
+    <string name="channel_reminders_name">Client Follow-Ups &amp; Meetings</string>
+    <string name="channel_reminders_desc">Scheduled reminders for pending quotations, meetings, and lead follow-ups.</string>
+    <string name="channel_chat_name">Captured Client Messages</string>
+    <string name="channel_chat_desc">Alerts when a new message is captured from WhatsApp or another connected app.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="auth_headline">Never miss a client,\nquote, or payment.</string>
+    <string name="auth_subhead">Track WhatsApp &amp; client chats with AI priority scoring, timed deadline alerts, and smart follow-ups.</string>
+    <string name="nav_radar">Radar</string>
+    <string name="nav_leads">Leads</string>
+    <string name="nav_scanner">Scanner</string>
+    <string name="nav_connect">Connect</string>
+    <string name="cd_brand_logo">FR Remind logo by esouqcreatives.io</string>
+    <string name="cd_add_reminder">Add new reminder</string>
+    <string name="cd_scan_chat">Scan chat with AI</string>
+    <string name="cd_mark_done">Mark reminder complete</string>
+    <string name="cd_delete_item">Delete item</string>
+    <string name="cd_open_whatsapp">Open in WhatsApp</string>
+    <string name="cd_copy_reply">Copy suggested reply</string>
+    <string name="cd_sign_out">Sign out</string>
+</resources>

@@ -1,0 +1,119 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Freelancer workspace profile and notification preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Freelancer display name." },
+        "email": { "type": "string", "format": "email", "description": "Owner Google email." },
+        "defaultCurrency": { "type": "string", "description": "Preferred invoice currency code." },
+        "dailyDigestHour": { "type": "integer", "description": "Hour of day (0-23) for daily digest alert." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "Timed freelancer reminder for client quotations, meetings, deadlines, payments, or follow-ups.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "clientName": { "type": "string", "description": "Client or lead name." },
+        "title": { "type": "string", "description": "Reminder title." },
+        "notes": { "type": "string", "description": "Additional context from chat or freelancer notes." },
+        "category": { "type": "string", "enum": ["QUOTATION", "MEETING", "DEADLINE", "PAYMENT", "FOLLOW_UP"], "description": "Action category." },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"], "description": "Urgency level." },
+        "status": { "type": "string", "enum": ["PENDING", "DONE", "OVERDUE"], "description": "Completion state." },
+        "sourceApp": { "type": "string", "description": "Originating app (WhatsApp, Gmail, Slack, Manual, etc.)." },
+        "dueAtMillis": { "type": "integer", "description": "Epoch milliseconds for scheduled reminder alert." },
+        "amountLabel": { "type": "string", "description": "Optional invoice or quote amount label." },
+        "leadId": { "type": "string", "description": "Optional associated lead document ID." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "clientName", "title", "category", "priority", "status", "sourceApp", "dueAtMillis", "createdAt", "updatedAt"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Client or sales lead tracked with AI potential score and follow-up pipeline stage.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Lead or client name." },
+        "phone": { "type": "string", "description": "Optional phone number for WhatsApp deep link." },
+        "sourceApp": { "type": "string", "description": "Messaging platform where conversation happened." },
+        "projectSummary": { "type": "string", "description": "Short summary of what the lead needs." },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"], "description": "Lead priority." },
+        "potentialScore": { "type": "integer", "description": "AI-estimated deal potential score from 0 to 100." },
+        "stage": { "type": "string", "enum": ["NEW", "HOT", "QUOTED", "ACTIVE", "PAYMENT_DUE", "WON", "COLD"], "description": "Pipeline stage." },
+        "pendingAction": { "type": "string", "description": "Next action required (e.g., Send quotation, Collect $500)." },
+        "suggestedReply": { "type": "string", "description": "AI-suggested follow-up reply message." },
+        "lastMessageSnippet": { "type": "string", "description": "Latest chat snippet from client." },
+        "dealValueLabel": { "type": "string", "description": "Estimated deal value label." },
+        "nextFollowUpMillis": { "type": "integer", "description": "Epoch milliseconds for next follow-up reminder." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "sourceApp", "priority", "potentialScore", "stage", "nextFollowUpMillis", "createdAt", "updatedAt"]
+    },
+    "CapturedChat": {
+      "title": "CapturedChat",
+      "description": "Captured message notification or shared chat snippet pending/completed AI analysis.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "senderName": { "type": "string", "description": "Sender or client name." },
+        "sourceApp": { "type": "string", "description": "App display name (WhatsApp, Telegram, Gmail, etc.)." },
+        "messageText": { "type": "string", "description": "Captured message body or shared chat excerpt." },
+        "capturedAtMillis": { "type": "integer", "description": "Epoch milliseconds when captured." },
+        "analyzed": { "type": "boolean", "description": "Whether Gemini AI has analyzed this chat." },
+        "aiSummary": { "type": "string", "description": "Optional AI summary of extracted intent." },
+        "aiScore": { "type": "integer", "description": "Optional AI lead potential score (0-100)." },
+        "aiPriority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"], "description": "Optional AI urgency." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "senderName", "sourceApp", "messageText", "capturedAtMillis", "analyzed", "createdAt", "updatedAt"]
+    },
+    "ConnectedApp": {
+      "title": "ConnectedApp",
+      "description": "Per-app notification monitoring connection state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "packageName": { "type": "string", "description": "Android package name of messaging app." },
+        "displayName": { "type": "string", "description": "Human-friendly app name." },
+        "enabled": { "type": "boolean", "description": "Whether notifications from this app are captured." },
+        "category": { "type": "string", "description": "App category label." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "packageName", "displayName", "enabled", "category", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private freelancer profile and preferences owned by the authenticated user."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/Reminder" },
+      "description": "User-owned timed reminders for quotations, meetings, deadlines, payments, and follow-ups."
+    },
+    "/users/{userId}/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "User-owned leads and client pipeline with AI potential scoring."
+    },
+    "/users/{userId}/capturedChats/{chatId}": {
+      "schema": { "$ref": "#/entities/CapturedChat" },
+      "description": "User-owned captured chat notifications and shared transcripts."
+    },
+    "/users/{userId}/connectedApps/{appId}": {
+      "schema": { "$ref": "#/entities/ConnectedApp" },
+      "description": "User-owned connected messaging app toggle settings."
+    }
+  }
+}
