@@ -30,7 +30,11 @@ import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Work
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.example.core.shareInstalledApk
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -86,6 +90,8 @@ fun ConnectScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    var sharingApk by remember { mutableStateOf(false) }
 
     var listenerEnabled by remember { mutableStateOf(NotificationHelper.isNotificationListenerEnabled(context)) }
     var notifPermissionGranted by remember { mutableStateOf(NotificationHelper.hasNotificationPermission(context)) }
@@ -303,9 +309,73 @@ fun ConnectScreen(
             }
         }
 
+        // Share installed APK directly to WhatsApp / Android Share Sheet
+        item {
+            Spacer(modifier = Modifier.height(20.dp))
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = ObsidianSurface,
+                border = BorderStroke(1.dp, SignalEmerald.copy(alpha = 0.4f)),
+                modifier = Modifier
+                    .padding(horizontal = 20.dp)
+                    .fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Share App APK on WhatsApp", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "Sends this installed FR-Remind.apk directly through Android Share Sheet so friends or your other phone can install it.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = {
+                            if (!sharingApk) {
+                                sharingApk = true
+                                scope.launch {
+                                    shareInstalledApk(context).onFailure {
+                                        onNotifyMessage("Could not share APK: ${it.localizedMessage}")
+                                    }
+                                    sharingApk = false
+                                }
+                            }
+                        },
+                        enabled = !sharingApk,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = WhatsAppGreen,
+                            contentColor = PureBlack
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("share_apk_button")
+                    ) {
+                        if (sharingApk) {
+                            CircularProgressIndicator(
+                                color = PureBlack,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Share,
+                                contentDescription = "Share FR Remind APK",
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Share FR-Remind.apk", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
+        }
+
         // Account & Sign Out
         item {
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = ObsidianSurface,
